@@ -31,7 +31,7 @@ const Register: React.FC = () => {
 
       if (data.user) {
         alert('Cadastro realizado com sucesso! Verifique seu e-mail para confirmar a conta.');
-        navigate('/login');
+        navigate('/login', { replace: true });
       }
     } catch (err: any) {
       setError(err.message || 'Erro ao realizar cadastro.');

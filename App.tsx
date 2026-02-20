@@ -156,7 +156,21 @@ const App: React.FC = () => {
       <Route path="/verification" element={<ProtectedRoute><Verification initialData={pendingOcrResult} onConfirm={addTransaction} /></ProtectedRoute>} />
       <Route path="/history" element={<ProtectedRoute><History transactions={transactions} categories={categories} /></ProtectedRoute>} />
       <Route path="/stats" element={<ProtectedRoute><Stats transactions={transactions} categories={categories} /></ProtectedRoute>} />
-      <Route path="/profile" element={<ProtectedRoute><Profile user={user!} onLogout={() => navigate('/login')} /></ProtectedRoute>} />
+      <Route path="/profile" element={
+        <ProtectedRoute>
+          <Profile
+            user={user!}
+            onLogout={() => {
+              setIsAuthenticated(false);
+              setUser(null);
+              // Force clear storage again to be safe
+              localStorage.clear();
+              // In HashRouter, we should target the hash
+              window.location.assign('#/login');
+            }}
+          />
+        </ProtectedRoute>
+      } />
       <Route path="/personal-info" element={<ProtectedRoute><PersonalInfo user={user!} onUpdate={handleUpdateUser} /></ProtectedRoute>} />
       <Route path="/categories" element={<ProtectedRoute><Categories categories={categories} /></ProtectedRoute>} />
       <Route path="/add-category" element={<ProtectedRoute><AddCategory onAdd={addCategory} /></ProtectedRoute>} />

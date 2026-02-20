@@ -14,13 +14,17 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout }) => {
 
   const handleLogout = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      // Global observer in App.tsx will handle navigation
+      // Force immediate cleanup
+      localStorage.clear();
+      sessionStorage.clear();
+
+      // Async signOut in background
+      supabase.auth.signOut().catch(console.error);
+
+      // Trigger App.tsx cleanup and navigation
       onLogout();
     } catch (err: any) {
-      console.error('Error logging out:', err.message);
-      // Fallback
+      console.error('Logout error:', err.message);
       onLogout();
     }
   };
