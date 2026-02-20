@@ -36,18 +36,13 @@ const INITIAL_TRANSACTIONS: Transaction[] = [
 ];
 
 const App: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [pendingOcrResult, setPendingOcrResult] = useState<any>(null);
   const navigate = useNavigate();
   const location = useLocation();
-
-  useEffect(() => {
-    console.log('Auth State Change Watcher:', { isAuthenticated, loading, path: location.pathname });
-  }, [isAuthenticated, loading, location.pathname]);
 
   const mapAuthUserToProjectUser = (authUser: any): User => {
     const metadata = authUser.user_metadata || {};
@@ -63,71 +58,56 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    // Check initial session
-    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
-      if (authUser) {
-        setIsAuthenticated(true);
-        setUser(mapAuthUserToProjectUser(authUser));
-      } else {
-        setIsAuthenticated(false);
-        setUser(null);
-      }
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    // Initial sesión check
+    supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setIsAuthenticated(true);
         setUser(mapAuthUserToProjectUser(session.user));
       } else {
         setIsAuthenticated(false);
         setUser(null);
-        if (event === 'SIGNED_OUT') {
-          navigate('/login');
+      }
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth Event:', event, !!session);
+
+      if (session?.user) {
+        setIsAuthenticated(true);
+        setUser(mapAuthUserToProjectUser(session.user));
+
+        // Auto-navigate to dashboard if at login/root
+        if (location.pathname === '/login' || location.pathname === '/') {
+          navigate('/dashboard', { replace: true });
+        }
+      } else {
+        setIsAuthenticated(false);
+        setUser(null);
+
+        // Always go to login if not authenticated and not at public routes
+        const publicPaths = ['/login', '/register', '/forgot-password'];
+        if (!publicPaths.includes(location.pathname)) {
+          navigate('/login', { replace: true });
         }
       }
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate]);
-
-  // Handle navigation based on auth state
-  useEffect(() => {
-    if (!loading) {
-      const publicPaths = ['/login', '/register', '/forgot-password'];
-      const isPublicPath = publicPaths.includes(location.pathname);
-
-      if (isAuthenticated && isPublicPath) {
-        navigate('/dashboard', { replace: true });
-      } else if (!isAuthenticated && !isPublicPath && location.pathname !== '/') {
-        navigate('/login', { replace: true });
-      }
-    }
-  }, [isAuthenticated, loading, location.pathname, navigate]);
+  }, [navigate]); // Only run once
 
   const handleUpdateUser = async (updatedFields: Partial<User>): Promise<boolean> => {
-    // Optimistic local update
     setUser(prev => prev ? { ...prev, ...updatedFields } : null);
-
     try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (!currentUser) throw new Error("No user session");
-
-      const currentMetadata = currentUser.user_metadata || {};
-
       const { data, error } = await supabase.auth.updateUser({
         data: {
-          full_name: updatedFields.name !== undefined ? updatedFields.name : currentMetadata.full_name,
-          avatar_url: updatedFields.avatar !== undefined ? updatedFields.avatar : currentMetadata.avatar_url,
-          phone: updatedFields.phone !== undefined ? updatedFields.phone : currentMetadata.phone,
-          location: updatedFields.location !== undefined ? updatedFields.location : currentMetadata.location
+          full_name: updatedFields.name,
+          avatar_url: updatedFields.avatar,
+          phone: updatedFields.phone,
+          location: updatedFields.location
         }
       });
-
       if (error) throw error;
-
       if (data.user) {
         setUser(mapAuthUserToProjectUser(data.user));
         return true;
@@ -149,7 +129,8 @@ const App: React.FC = () => {
     setCategories(prev => [...prev, newCategory]);
   };
 
-  if (loading) {
+  // Loading state (initial check)
+  if (isAuthenticated === null) {
     return (
       <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center text-primary">
         <span className="material-icons-round animate-spin text-5xl">sync</span>
@@ -157,72 +138,36 @@ const App: React.FC = () => {
     );
   }
 
-  console.log('Rendering App Routes. Auth:', isAuthenticated, 'Path:', location.pathname);
+  // Helper for protected routes
+  const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+    if (!isAuthenticated) return <Navigate to="/login" replace />;
+    return <div className="page-transition">{children}</div>;
+  };
+
+  const PublicRoute = ({ children }: { children: React.ReactNode }) => {
+    if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+    return <div className="page-transition">{children}</div>;
+  };
 
   return (
     <Routes>
-      <Route path="/login" element={<Login onLogin={(email) => {
-        console.log('Login callback triggered for:', email);
-        // The onAuthStateChange will also fire, but we can be proactive
-        supabase.auth.getUser().then(({ data: { user: authUser } }) => {
-          if (authUser) {
-            setUser(mapAuthUserToProjectUser(authUser));
-            setIsAuthenticated(true);
-          }
-        });
-      }} />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+      <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+      <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
 
-      <Route
-        path="/dashboard"
-        element={isAuthenticated && user ? <Dashboard user={user} transactions={transactions} /> : <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center text-primary"><span className="material-icons-round animate-spin text-5xl">sync</span></div>}
-      />
-      <Route
-        path="/scanner"
-        element={isAuthenticated ? <Scanner onScanComplete={(result) => setPendingOcrResult(result)} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/verification"
-        element={isAuthenticated ? <Verification initialData={pendingOcrResult} onConfirm={addTransaction} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/history"
-        element={isAuthenticated ? <History transactions={transactions} categories={categories} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/stats"
-        element={isAuthenticated ? <Stats transactions={transactions} categories={categories} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/profile"
-        element={isAuthenticated && user ? <Profile user={user} onLogout={() => {
-          setIsAuthenticated(false);
-          setUser(null);
-        }} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/personal-info"
-        element={isAuthenticated ? <PersonalInfo user={user!} onUpdate={handleUpdateUser} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/categories"
-        element={isAuthenticated ? <Categories categories={categories} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/add-category"
-        element={isAuthenticated ? <AddCategory onAdd={addCategory} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/manual-entry"
-        element={isAuthenticated ? <ManualEntry onAdd={addTransaction} categories={categories} /> : <Navigate to="/login" />}
-      />
-      <Route
-        path="/privacy-security"
-        element={isAuthenticated ? <PrivacySecurity /> : <Navigate to="/login" />}
-      />
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard user={user!} transactions={transactions} /></ProtectedRoute>} />
+      <Route path="/scanner" element={<ProtectedRoute><Scanner onScanComplete={setPendingOcrResult} /></ProtectedRoute>} />
+      <Route path="/verification" element={<ProtectedRoute><Verification initialData={pendingOcrResult} onConfirm={addTransaction} /></ProtectedRoute>} />
+      <Route path="/history" element={<ProtectedRoute><History transactions={transactions} categories={categories} /></ProtectedRoute>} />
+      <Route path="/stats" element={<ProtectedRoute><Stats transactions={transactions} categories={categories} /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><Profile user={user!} onLogout={() => { }} /></ProtectedRoute>} />
+      <Route path="/personal-info" element={<ProtectedRoute><PersonalInfo user={user!} onUpdate={handleUpdateUser} /></ProtectedRoute>} />
+      <Route path="/categories" element={<ProtectedRoute><Categories categories={categories} /></ProtectedRoute>} />
+      <Route path="/add-category" element={<ProtectedRoute><AddCategory onAdd={addCategory} /></ProtectedRoute>} />
+      <Route path="/manual-entry" element={<ProtectedRoute><ManualEntry onAdd={addTransaction} categories={categories} /></ProtectedRoute>} />
+      <Route path="/privacy-security" element={<ProtectedRoute><PrivacySecurity /></ProtectedRoute>} />
 
-      <Route path="/" element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} />} />
+      <Route path="/" element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />} />
     </Routes>
   );
 };

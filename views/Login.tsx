@@ -4,10 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 
 interface LoginProps {
-  onLogin: (email: string) => void;
 }
 
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
+const Login: React.FC<LoginProps> = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +27,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
       if (authError) throw authError;
 
       if (data.user) {
-        onLogin(email);
+        // App.tsx handles state via onAuthStateChange
       }
     } catch (err: any) {
       setError(err.message || 'Erro ao entrar. Verifique suas credenciais.');
