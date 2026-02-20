@@ -43,6 +43,11 @@ const App: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [pendingOcrResult, setPendingOcrResult] = useState<any>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    console.log('Auth State Change Watcher:', { isAuthenticated, loading, path: location.pathname });
+  }, [isAuthenticated, loading, location.pathname]);
 
   const mapAuthUserToProjectUser = (authUser: any): User => {
     const metadata = authUser.user_metadata || {};
@@ -152,15 +157,26 @@ const App: React.FC = () => {
     );
   }
 
+  console.log('Rendering App Routes. Auth:', isAuthenticated, 'Path:', location.pathname);
+
   return (
     <Routes>
-      <Route path="/login" element={<Login onLogin={() => { }} />} />
+      <Route path="/login" element={<Login onLogin={(email) => {
+        console.log('Login callback triggered for:', email);
+        // The onAuthStateChange will also fire, but we can be proactive
+        supabase.auth.getUser().then(({ data: { user: authUser } }) => {
+          if (authUser) {
+            setUser(mapAuthUserToProjectUser(authUser));
+            setIsAuthenticated(true);
+          }
+        });
+      }} />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
       <Route
         path="/dashboard"
-        element={<Dashboard user={user!} transactions={transactions} />}
+        element={isAuthenticated && user ? <Dashboard user={user} transactions={transactions} /> : <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center text-primary"><span className="material-icons-round animate-spin text-5xl">sync</span></div>}
       />
       <Route
         path="/scanner"
@@ -180,7 +196,10 @@ const App: React.FC = () => {
       />
       <Route
         path="/profile"
-        element={<Profile user={user!} onLogout={() => { }} />}
+        element={isAuthenticated && user ? <Profile user={user} onLogout={() => {
+          setIsAuthenticated(false);
+          setUser(null);
+        }} /> : <Navigate to="/login" />}
       />
       <Route
         path="/personal-info"
