@@ -58,8 +58,9 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    // Initial sesión check
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // Initial session check
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         setIsAuthenticated(true);
         setUser(mapAuthUserToProjectUser(session.user));
@@ -67,7 +68,9 @@ const App: React.FC = () => {
         setIsAuthenticated(false);
         setUser(null);
       }
-    });
+    };
+
+    checkSession();
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -76,25 +79,14 @@ const App: React.FC = () => {
       if (session?.user) {
         setIsAuthenticated(true);
         setUser(mapAuthUserToProjectUser(session.user));
-
-        // Auto-navigate to dashboard if at login/root
-        if (location.pathname === '/login' || location.pathname === '/') {
-          navigate('/dashboard', { replace: true });
-        }
       } else {
         setIsAuthenticated(false);
         setUser(null);
-
-        // Always go to login if not authenticated and not at public routes
-        const publicPaths = ['/login', '/register', '/forgot-password'];
-        if (!publicPaths.includes(location.pathname)) {
-          navigate('/login', { replace: true });
-        }
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate]); // Only run once
+  }, []); // Run once on mount
 
   const handleUpdateUser = async (updatedFields: Partial<User>): Promise<boolean> => {
     setUser(prev => prev ? { ...prev, ...updatedFields } : null);
