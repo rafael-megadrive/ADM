@@ -85,7 +85,10 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout }) => {
         <div className="space-y-4">
           <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 ml-1">Preferências</h3>
           <div className="bg-white dark:bg-surface-dark rounded-3xl overflow-hidden border border-slate-100 dark:border-border-dark shadow-sm">
-            <button className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors border-b border-slate-100 dark:border-border-dark">
+            <button
+              onClick={() => navigate('/notifications')}
+              className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors border-b border-slate-100 dark:border-border-dark"
+            >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                   <span className="material-icons-round">notifications</span>
@@ -93,7 +96,7 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout }) => {
                 <span className="font-semibold">Notificações</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">Ativado</span>
+                <span className="text-xs text-slate-400">Personalizar</span>
                 <span className="material-icons-round text-slate-300">chevron_right</span>
               </div>
             </button>

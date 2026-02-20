@@ -15,6 +15,7 @@ import AddCategory from './views/AddCategory';
 import Stats from './views/Stats';
 import ManualEntry from './views/ManualEntry';
 import PrivacySecurity from './views/PrivacySecurity';
+import Notifications from './views/Notifications';
 import { User, Transaction, Category, TransactionType } from './types';
 import { supabase } from './services/supabase';
 
@@ -176,6 +177,7 @@ const App: React.FC = () => {
       <Route path="/add-category" element={<ProtectedRoute><AddCategory onAdd={addCategory} /></ProtectedRoute>} />
       <Route path="/manual-entry" element={<ProtectedRoute><ManualEntry onAdd={addTransaction} categories={categories} /></ProtectedRoute>} />
       <Route path="/privacy-security" element={<ProtectedRoute><PrivacySecurity /></ProtectedRoute>} />
+      <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
 
       <Route path="/" element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />} />
     </Routes>

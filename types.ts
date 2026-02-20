@@ -34,4 +34,4 @@ export interface User {
   location?: string;
 }
 
-export type AppView = 'login' | 'register' | 'forgot-password' | 'dashboard' | 'scanner' | 'verification' | 'history' | 'profile' | 'categories' | 'manual-entry' | 'personal-info' | 'privacy-security';
+export type AppView = 'login' | 'register' | 'forgot-password' | 'dashboard' | 'scanner' | 'verification' | 'history' | 'profile' | 'categories' | 'manual-entry' | 'personal-info' | 'privacy-security' | 'notifications';
