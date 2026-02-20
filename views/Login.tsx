@@ -29,7 +29,6 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
       if (data.user) {
         onLogin(email);
-        navigate('/dashboard');
       }
     } catch (err: any) {
       setError(err.message || 'Erro ao entrar. Verifique suas credenciais.');

@@ -88,6 +88,20 @@ const App: React.FC = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Handle navigation based on auth state
+  useEffect(() => {
+    if (!loading) {
+      const publicPaths = ['/login', '/register', '/forgot-password'];
+      const isPublicPath = publicPaths.includes(location.pathname);
+
+      if (isAuthenticated && isPublicPath) {
+        navigate('/dashboard', { replace: true });
+      } else if (!isAuthenticated && !isPublicPath && location.pathname !== '/') {
+        navigate('/login', { replace: true });
+      }
+    }
+  }, [isAuthenticated, loading, location.pathname, navigate]);
+
   const handleUpdateUser = async (updatedFields: Partial<User>): Promise<boolean> => {
     // Optimistic local update
     setUser(prev => prev ? { ...prev, ...updatedFields } : null);
@@ -140,13 +154,13 @@ const App: React.FC = () => {
 
   return (
     <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Login onLogin={() => navigate('/dashboard')} />} />
+      <Route path="/login" element={<Login onLogin={() => { }} />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
       <Route
         path="/dashboard"
-        element={isAuthenticated ? <Dashboard user={user!} transactions={transactions} /> : <Navigate to="/login" />}
+        element={<Dashboard user={user!} transactions={transactions} />}
       />
       <Route
         path="/scanner"
@@ -166,7 +180,7 @@ const App: React.FC = () => {
       />
       <Route
         path="/profile"
-        element={isAuthenticated ? <Profile user={user!} onLogout={() => navigate('/login')} /> : <Navigate to="/login" />}
+        element={<Profile user={user!} onLogout={() => { }} />}
       />
       <Route
         path="/personal-info"
