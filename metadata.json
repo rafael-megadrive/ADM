@@ -1,0 +1,8 @@
+
+{
+  "name": "FinTrack OCR - Gestão Financeira Inteligente",
+  "description": "Uma plataforma moderna de gestão financeira com reconhecimento automático de recibos via OCR utilizando a API Gemini, controle de gastos, categorias personalizadas e análise de estatísticas.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
