@@ -140,7 +140,7 @@ const App: React.FC = () => {
 
   return (
     <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Login onLogin={() => { }} />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Login onLogin={() => navigate('/dashboard')} />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
@@ -166,7 +166,7 @@ const App: React.FC = () => {
       />
       <Route
         path="/profile"
-        element={isAuthenticated ? <Profile user={user!} onLogout={() => { }} /> : <Navigate to="/login" />}
+        element={isAuthenticated ? <Profile user={user!} onLogout={() => navigate('/login')} /> : <Navigate to="/login" />}
       />
       <Route
         path="/personal-info"

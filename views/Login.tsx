@@ -28,8 +28,8 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
       if (authError) throw authError;
 
       if (data.user) {
-        // App.tsx handles state via onAuthStateChange
         onLogin(email);
+        navigate('/dashboard');
       }
     } catch (err: any) {
       setError(err.message || 'Erro ao entrar. Verifique suas credenciais.');
